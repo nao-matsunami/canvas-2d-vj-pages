@@ -88,7 +88,7 @@ function draw(now) {
     const wobble = Math.sin(phase * (i + 1) + seed * 0.01) * 0.18;
     context.save();
     context.rotate(phase * (i % 2 === 0 ? 1 : -1) + wobble);
-    context.strokeStyle = i % 2 === 0 ? paletteA : paletteB;
+    context.strokeStyle = cssRgb(i % 2 === 0 ? paletteA : paletteB);
     context.globalAlpha = 0.16 + (1 - t) * 0.22;
     context.lineWidth = Math.max(1, minSide * (0.002 + t * 0.004));
     context.setLineDash([minSide * (0.012 + t * 0.01), minSide * 0.018]);
@@ -100,13 +100,13 @@ function draw(now) {
 
   for (let i = 0; i < 48; i += 1) {
     const t = i / 48;
-    const orbit = phase + t * Math.PI * 2;
+    const lap = t * Math.PI * 2;
     const lane = 0.18 + ((i * 17 + seed) % 100) / 100 * 0.42;
-    const x = Math.cos(orbit * (1 + (i % 3) * 0.2)) * minSide * lane;
-    const y = Math.sin(orbit * (1 - (i % 4) * 0.08)) * minSide * lane * 0.68;
+    const x = Math.cos(phase + lap * (1 + (i % 3) * 0.2)) * minSide * lane;
+    const y = Math.sin(phase + lap * (1 - (i % 4) * 0.08)) * minSide * lane * 0.68;
     const size = minSide * (0.004 + (((i + seed) % 9) / 9) * 0.012);
     const gradient = context.createRadialGradient(x, y, 0, x, y, size * 4);
-    gradient.addColorStop(0, i % 2 === 0 ? paletteA : paletteB);
+    gradient.addColorStop(0, cssRgb(i % 2 === 0 ? paletteA : paletteB));
     gradient.addColorStop(1, "rgba(0,0,0,0)");
     context.globalAlpha = 0.34;
     context.fillStyle = gradient;
@@ -170,7 +170,7 @@ function drawCanvasEngine(target, engine, piece, phase, seed, minSide, paletteA,
 
   for (let i = 0; i < 64; i += 1) {
     const t = i / 64;
-    const angle = phase * (1.0 + (i % 7) * 0.03) + t * Math.PI * 2;
+    const angle = phase + Math.sin(phase) * (i % 7) * 0.03 + t * Math.PI * 2;
     const r = minSide * (0.08 + t * 0.46);
     target.strokeStyle = i % 2 ? `rgba(${paletteA.join(", ")}, 0.28)` : `rgba(${paletteB.join(", ")}, 0.28)`;
     target.lineWidth = Math.max(1, minSide * 0.0025);
@@ -228,7 +228,7 @@ function drawCanvasVariant(target, variant, piece, phase, seed, minSide, palette
     for (let i = 0; i < 34; i += 1) {
       const t = i / 34;
       const r = minSide * (0.14 + t * 0.44);
-      const a = phase * (1.2 + (i % 5) * 0.08) + t * Math.PI * 2;
+      const a = phase + Math.sin(phase) * (0.2 + (i % 5) * 0.08) + t * Math.PI * 2;
       target.beginPath();
       target.arc(Math.cos(a) * r * 0.18, Math.sin(a) * r * 0.14, r, a, a + Math.PI * (0.18 + t * 0.42));
       target.stroke();
@@ -615,8 +615,8 @@ function makeRecipe(piece) {
 // Loop seconds: ${piece.loopSeconds}
 // Engine: ${pieceEngine(piece)}
 // Variant: ${pieceVariant(piece)}
-// Palette A: rgb(${rgb(piece.palette.slice(0, 3))})
-// Palette B: rgb(${rgb(piece.palette.slice(3, 6))})
+// Palette A: ${cssRgb(rgb(piece.palette.slice(0, 3)))}
+// Palette B: ${cssRgb(rgb(piece.palette.slice(3, 6)))}
 // Renderer: rings, orbiting glow particles, scanline mesh
 // Deterministic seed: date + title`;
 }
@@ -663,8 +663,13 @@ function hsv(h, s, v) {
   return table[i % 6].map((n) => Number(n.toFixed(3)));
 }
 
+// Returns [r, g, b] (0-255). Use cssRgb() when a CSS color string is needed.
 function rgb(values) {
-  return values.map((value) => Math.round(value * 255)).join(", ");
+  return values.map((value) => Math.round(value * 255));
+}
+
+function cssRgb(channels) {
+  return `rgb(${channels.join(", ")})`;
 }
 
 function slugify(value) {
